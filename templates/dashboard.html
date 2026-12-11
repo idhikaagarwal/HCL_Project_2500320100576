@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Food Delivery Analysis — Local Dashboard</title>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --border: #dce2ea;
+      --text: #1b2430;
+      --muted: #5b6778;
+      --accent: #1d5fa8;
+      --accent-soft: #eaf2fb;
+      --green: #16794f;
+      --amber: #b45309;
+      --red: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    header {
+      background: #1b2430;
+      color: #ffffff;
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+    }
+    header .sub {
+      font-size: 12px;
+      color: #b7c2d0;
+    }
+    .slicers {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+    .slicer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .slicer label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .slicer select {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: #fff;
+      font-size: 13px;
+      color: var(--text);
+    }
+    .btn-reset {
+      margin-left: auto;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .btn-reset:hover { background: var(--bg); }
+    .tabs {
+      display: flex;
+      gap: 4px;
+      padding: 12px 24px 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .tab {
+      padding: 10px 16px;
+      border: 1px solid transparent;
+      border-bottom: none;
+      background: transparent;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      border-radius: 4px 4px 0 0;
+    }
+    .tab.active {
+      color: var(--accent);
+      background: var(--bg);
+      border-color: var(--border);
+    }
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 24px 40px;
+    }
+    .page { display: none; }
+    .page.active { display: block; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 16px;
+    }
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 700;
+      margin: 6px 0 2px;
+      color: var(--text);
+    }
+    .kpi-note {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 900px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .card .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin: -6px 0 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      background: #f9fafb;
+    }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr.clickable { cursor: pointer; }
+    tr.clickable:hover { background: var(--accent-soft); }
+    tr.selected { background: var(--accent-soft); font-weight: 600; }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 3px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge-ok { background: #dcfce7; color: var(--green); }
+    .badge-warn { background: #fef3c7; color: var(--amber); }
+    .badge-bad { background: #fee2e2; color: var(--red); }
+    .bar-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 9px;
+    }
+    .bar-label {
+      width: 145px;
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bar-track {
+      flex: 1;
+      height: 18px;
+      background: #edf1f5;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 3px;
+    }
+    .bar-val {
+      width: 68px;
+      text-align: right;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+    }
+    svg.chart { width: 100%; height: 240px; display: block; }
+    .empty { padding: 20px; color: var(--muted); text-align: center; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Food Delivery Analysis</h1>
+      <div class="sub">Project 19 — Restaurant Speed, Ratings &amp; Delay Causes (Synthetic Dataset, n = 3,000)</div>
+    </div>
+    <div class="sub">Local Dashboard Preview (mirrors Power BI layout)</div>
+  </header>
+
+  <div class="slicers">
+    <div class="slicer">
+      <label for="f-city">City</label>
+      <select id="f-city">
+        <option value="ALL">All cities</option>
+        {% for c in cities %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="slicer">
+      <label for="f-cuisine">Cuisine</label>
+      <select id="f-cuisine">
+        <option value="ALL">All cuisines</option>
+        {% for c in cuisines %}<option value="{{ c }}">{{ c }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="slicer">
+      <label for="f-month">Month</label>
+      <select id="f-month">
+        <option value="ALL">All months</option>
+        {% for m in months %}<option value="{{ m }}">{{ m }}</option>{% endfor %}
+      </select>
+    </div>
+    <button class="btn-reset" id="btn-reset">Reset filters</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-page="overview">1. Overview</button>
+    <button class="tab" data-page="ranking">2. Restaurant Ranking</button>
+    <button class="tab" data-page="delays">3. Delay Causes</button>
+    <button class="tab" data-page="quality">4. Data Quality</button>
+  </div>
+
+  <main>
+    <!-- PAGE 1: OVERVIEW -->
+    <section class="page active" id="page-overview">
+      <div class="kpi-grid">
+        <div class="card">
+          <div class="kpi-label">Total Orders</div>
+          <div class="kpi-value" id="kpi-total">—</div>
+          <div class="kpi-note" id="kpi-valid-note">—</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Avg Delivery Time</div>
+          <div class="kpi-value" id="kpi-del">—</div>
+          <div class="kpi-note">Valid deliveries (1-180 min)</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Avg Rating</div>
+          <div class="kpi-value" id="kpi-rat">—</div>
+          <div class="kpi-note" id="kpi-unrated-note">—</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Delayed %</div>
+          <div class="kpi-value" id="kpi-delay">—</div>
+          <div class="kpi-note">Delivery min &gt; promised min</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Monthly Delivery &amp; Rating Trend</h2>
+          <div class="hint">Avg delivery time (blue, min) and avg rating (green, x10 scale) across months</div>
+          <div id="monthly-chart"></div>
+        </div>
+        <div class="card">
+          <h2>Monthly Summary Table</h2>
+          <div class="hint">Matches SQL view <code>v_monthly_summary</code></div>
+          <table>
+            <thead>
+              <tr><th>Month</th><th class="num">Orders</th><th class="num">Avg Delivery (min)</th><th class="num">Avg Rating</th><th class="num">Delayed %</th></tr>
+            </thead>
+            <tbody id="monthly-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 2: RESTAURANT RANKING -->
+    <section class="page" id="page-ranking">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Top 10 Restaurants</h2>
+          <div class="hint" id="top10-hint">Minimum 30 valid orders; ordered by avg rating DESC, avg delivery min ASC</div>
+          <div id="top10-wrap"></div>
+        </div>
+        <div class="card">
+          <h2>Top 10 Avg Rating</h2>
+          <div class="hint">Higher rating first, faster delivery breaks ties</div>
+          <div id="top10-bars"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Delivery Time vs. Avg Rating (All Restaurants)</h2>
+        <div class="hint">Blue = Top 10 eligible, Gray = Other eligible/smaller (&lt;30 orders noted)</div>
+        <div id="scatter-chart"></div>
+      </div>
+    </section>
+
+    <!-- PAGE 3: DELAY CAUSES -->
+    <section class="page" id="page-delays">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Delayed Orders by Cause</h2>
+          <div class="hint">Click any row below to drill down to restaurants for that cause</div>
+          <div id="delay-bars"></div>
+          <table style="margin-top:12px">
+            <thead>
+              <tr><th>Delay Cause</th><th class="num">Delayed Orders</th><th class="num">Avg Delay (min)</th><th class="num">Share %</th></tr>
+            </thead>
+            <tbody id="delay-table"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h2>Drill-down: <span id="drill-title">—</span></h2>
+          <div class="hint">Restaurants contributing to the selected delay cause under current slicers</div>
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Restaurant</th><th>City</th><th class="num">Delayed</th><th class="num">Avg Delay</th></tr>
+            </thead>
+            <tbody id="drill-table"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAGE 4: DATA QUALITY -->
+    <section class="page" id="page-quality">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Cleaning Audit Log</h2>
+          <div class="hint">From <code>python/clean_data.py</code> &amp; <code>docs/data_quality_report.md</code></div>
+          <table>
+            <thead><tr><th>Check</th><th class="num">Count</th></tr></thead>
+            <tbody id="qc-table"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h2>Hand-Check Verification (5 Restaurants)</h2>
+          <div class="hint">From <code>verification/handcheck_5_restaurants.csv</code></div>
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Restaurant</th><th class="num">Valid</th><th class="num">Py Del</th><th class="num">Manual Del</th><th class="num">Py Rat</th><th class="num">Manual Rat</th><th>Match</th></tr>
+            </thead>
+            <tbody id="hc-table"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Flagged Delivery-Time Outliers (&lt;1 or &gt;180 min)</h2>
+        <div class="hint">Kept in the database with <code>is_outlier = 'Y'</code>, excluded from delivery averages</div>
+        <table>
+          <thead>
+            <tr><th>Order ID</th><th>Rest ID</th><th>Restaurant</th><th>Date</th><th class="num">Promised</th><th class="num">Delivery</th><th class="num">Rating</th></tr>
+          </thead>
+          <tbody id="outlier-table"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = { city: "ALL", cuisine: "ALL", month: "ALL", cause: "" };
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+        document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("page-" + btn.dataset.page).classList.add("active");
+      });
+    });
+
+    ["city", "cuisine", "month"].forEach(k => {
+      document.getElementById("f-" + k).addEventListener("change", e => {
+        state[k] = e.target.value;
+        state.cause = "";
+        loadData();
+      });
+    });
+
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      state.city = "ALL";
+      state.cuisine = "ALL";
+      state.month = "ALL";
+      state.cause = "";
+      document.getElementById("f-city").value = "ALL";
+      document.getElementById("f-cuisine").value = "ALL";
+      document.getElementById("f-month").value = "ALL";
+      loadData();
+    });
+
+    async function loadData() {
+      const qs = new URLSearchParams(state);
+      const res = await fetch("/api/dashboard?" + qs.toString());
+      const data = await res.json();
+      renderOverview(data);
+      renderRanking(data);
+      renderDelays(data);
+      renderQuality(data);
+    }
+
+    function fmt(v, suffix = "") {
+      return v === null || v === undefined ? "—" : v + suffix;
+    }
+
+    function renderOverview(data) {
+      const k = data.kpis;
+      document.getElementById("kpi-total").textContent = k.total_orders.toLocaleString();
+      document.getElementById("kpi-valid-note").textContent = k.valid_orders.toLocaleString() + " valid orders";
+      document.getElementById("kpi-del").textContent = fmt(k.avg_delivery_min, " min");
+      document.getElementById("kpi-rat").textContent = fmt(k.avg_rating, " / 5");
+      document.getElementById("kpi-unrated-note").textContent = k.unrated_orders.toLocaleString() + " unrated (NULL)";
+      document.getElementById("kpi-delay").textContent = fmt(k.delayed_pct, "%");
+
+      document.getElementById("monthly-table").innerHTML = data.monthly.map(m =>
+        `<tr><td>${m.month}</td><td class="num">${m.orders}</td><td class="num">${fmt(m.avg_delivery_min)}</td><td class="num">${fmt(m.avg_rating)}</td><td class="num">${m.delayed_pct}%</td></tr>`
+      ).join("") || `<tr><td colspan="5" class="empty">No data</td></tr>`;
+
+      renderMonthlyChart(data.monthly);
+    }
+
+    function renderMonthlyChart(rows) {
+      const el = document.getElementById("monthly-chart");
+      if (!rows.length) { el.innerHTML = `<div class="empty">No monthly rows</div>`; return; }
+      const w = 520, h = 230, pad = { t: 24, r: 44, b: 32, l: 44 };
+      const innerW = w - pad.l - pad.r, innerH = h - pad.t - pad.b;
+      const delVals = rows.map(r => r.avg_delivery_min || 0);
+      const minD = Math.floor(Math.min(...delVals) - 3);
+      const maxD = Math.ceil(Math.max(...delVals) + 3);
+      const xPos = i => pad.l + (rows.length === 1 ? innerW / 2 : (i / (rows.length - 1)) * innerW);
+      const yDel = v => pad.t + innerH - ((v - minD) / Math.max(maxD - minD, 1)) * innerH;
+      const yRat = v => pad.t + innerH - ((v - 1) / 4) * innerH;
+
+      const delPts = rows.map((r, i) => `${xPos(i)},${yDel(r.avg_delivery_min || 0)}`).join(" ");
+      const ratPts = rows.map((r, i) => `${xPos(i)},${yRat(r.avg_rating || 1)}`).join(" ");
+
+      let svg = `<svg class="chart" viewBox="0 0 ${w} ${h}">`;
+      for (let g = 0; g <= 4; g++) {
+        const y = pad.t + (g / 4) * innerH;
+        svg += `<line x1="${pad.l}" y1="${y}" x2="${w - pad.r}" y2="${y}" stroke="#e5e9f0" />`;
+      }
+      svg += `<polyline fill="none" stroke="#1d5fa8" stroke-width="2.5" points="${delPts}" />`;
+      svg += `<polyline fill="none" stroke="#16794f" stroke-width="2.5" stroke-dasharray="5,3" points="${ratPts}" />`;
+      rows.forEach((r, i) => {
+        const x = xPos(i);
+        const yd = yDel(r.avg_delivery_min || 0);
+        const yr = yRat(r.avg_rating || 1);
+        svg += `<circle cx="${x}" cy="${yd}" r="4" fill="#1d5fa8" />`;
+        svg += `<text x="${x}" y="${yd - 8}" text-anchor="middle" font-size="11" fill="#1d5fa8">${r.avg_delivery_min}m</text>`;
+        svg += `<circle cx="${x}" cy="${yr}" r="4" fill="#16794f" />`;
+        svg += `<text x="${x}" y="${yr + 15}" text-anchor="middle" font-size="11" fill="#16794f">${r.avg_rating}★</text>`;
+        svg += `<text x="${x}" y="${h - 8}" text-anchor="middle" font-size="11" fill="#5b6778">${r.month}</text>`;
+      });
+      svg += `</svg>`;
+      el.innerHTML = svg;
+    }
+
+    function renderRanking(data) {
+      const top = data.top10;
+      const wrap = document.getElementById("top10-wrap");
+      if (!top.length) {
+        wrap.innerHTML = `<div class="empty">No restaurants reach ${data.kpis.min_valid_orders} valid orders under these filters. Clear Month/City/Cuisine to see full Top 10.</div>`;
+        document.getElementById("top10-bars").innerHTML = "";
+      } else {
+        wrap.innerHTML = `<table>
+          <thead><tr><th class="num">#</th><th>ID</th><th>Restaurant</th><th>Cuisine</th><th>City</th><th class="num">Valid</th><th class="num">Rating</th><th class="num">Avg Min</th></tr></thead>
+          <tbody>${top.map(r => `<tr>
+            <td class="num">${r.rank_top}</td><td>${r.restaurant_id}</td><td>${r.restaurant_name}</td>
+            <td>${r.cuisine}</td><td>${r.city}</td><td class="num">${r.valid_orders}</td>
+            <td class="num"><b>${r.avg_rating}</b></td><td class="num">${r.avg_delivery_min}</td>
+          </tr>`).join("")}</tbody></table>`;
+
+        document.getElementById("top10-bars").innerHTML = top.map(r => `
+          <div class="bar-row">
+            <div class="bar-label" title="${r.restaurant_name}">${r.rank_top}. ${r.restaurant_name}</div>
+            <div class="bar-track"><div class="bar-fill" style="width:${(r.avg_rating / 5) * 100}%"></div></div>
+            <div class="bar-val">${r.avg_rating} ★</div>
+          </div>`).join("");
+      }
+      renderScatter(data.restaurants, new Set(top.map(t => t.restaurant_id)));
+    }
+
+    function renderScatter(rows, topIds) {
+      const el = document.getElementById("scatter-chart");
+      const pts = rows.filter(r => r.avg_delivery_min !== null && r.avg_rating !== null);
+      if (!pts.length) { el.innerHTML = `<div class="empty">No restaurants to plot</div>`; return; }
+      const w = 960, h = 250, pad = { t: 20, r: 24, b: 36, l: 48 };
+      const innerW = w - pad.l - pad.r, innerH = h - pad.t - pad.b;
+      const xs = pts.map(p => p.avg_delivery_min);
+      const minX = Math.floor(Math.min(...xs) - 2), maxX = Math.ceil(Math.max(...xs) + 2);
+      const minY = 1.5, maxY = 5.2;
+      const px = x => pad.l + ((x - minX) / Math.max(maxX - minX, 1)) * innerW;
+      const py = y => pad.t + innerH - ((y - minY) / (maxY - minY)) * innerH;
+
+      let svg = `<svg class="chart" viewBox="0 0 ${w} ${h}">`;
+      [2, 3, 4, 5].forEach(y => {
+        const yy = py(y);
+        svg += `<line x1="${pad.l}" y1="${yy}" x2="${w - pad.r}" y2="${yy}" stroke="#e5e9f0" />`;
+        svg += `<text x="${pad.l - 8}" y="${yy + 4}" text-anchor="end" font-size="11" fill="#5b6778">${y}.0</text>`;
+      });
+      svg += `<text x="${w / 2}" y="${h - 6}" text-anchor="middle" font-size="11" fill="#5b6778">Avg Delivery Time (min)</text>`;
+      pts.forEach(p => {
+        const isTop = topIds.has(p.restaurant_id);
+        const isR40 = p.restaurant_id === "R040";
+        const color = isR40 ? "#b91c1c" : (isTop ? "#1d5fa8" : "#94a3b8");
+        const cx = px(p.avg_delivery_min), cy = py(p.avg_rating);
+        svg += `<circle cx="${cx}" cy="${cy}" r="${isTop || isR40 ? 6 : 4.5}" fill="${color}" fill-opacity="0.85">
+          <title>${p.restaurant_id} ${p.restaurant_name}: ${p.avg_rating}★, ${p.avg_delivery_min} min (${p.valid_orders} valid)</title>
+        </circle>`;
+        if (isTop || isR40) {
+          svg += `<text x="${cx + 7}" y="${cy + 3}" font-size="10" fill="${color}">${p.restaurant_id}</text>`;
+        }
+      });
+      svg += `</svg>`;
+      el.innerHTML = svg;
+    }
+
+    function renderDelays(data) {
+      const causes = data.delay_causes;
+      const maxC = Math.max(...causes.map(c => c.delayed_orders), 1);
+      document.getElementById("delay-bars").innerHTML = causes.map(c => `
+        <div class="bar-row">
+          <div class="bar-label">${c.delay_cause}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${(c.delayed_orders / maxC) * 100}%; background:#b45309"></div></div>
+          <div class="bar-val">${c.delayed_orders} (${c.share_pct}%)</div>
+        </div>`).join("") || `<div class="empty">No delayed orders</div>`;
+
+      document.getElementById("delay-table").innerHTML = causes.map(c => `
+        <tr class="clickable ${c.delay_cause === data.drilldown_cause ? "selected" : ""}" data-cause="${c.delay_cause}">
+          <td>${c.delay_cause}</td><td class="num">${c.delayed_orders}</td>
+          <td class="num">${c.avg_delay_min}</td><td class="num">${c.share_pct}%</td>
+        </tr>`).join("");
+
+      document.querySelectorAll("#delay-table tr.clickable").forEach(tr => {
+        tr.addEventListener("click", () => {
+          state.cause = tr.dataset.cause;
+          loadData();
+        });
+      });
+
+      document.getElementById("drill-title").textContent = data.drilldown_cause || "None";
+      document.getElementById("drill-table").innerHTML = data.drilldown.map(d => `
+        <tr>
+          <td>${d.restaurant_id}</td><td>${d.restaurant_name}</td><td>${d.city}</td>
+          <td class="num">${d.delayed_orders}</td><td class="num">${d.avg_delay_min} min</td>
+        </tr>`).join("") || `<tr><td colspan="5" class="empty">No matching rows</td></tr>`;
+    }
+
+    function renderQuality(data) {
+      document.getElementById("qc-table").innerHTML = data.quality_checks.map(q =>
+        `<tr><td>${q.check}</td><td class="num">${q.count}</td></tr>`
+      ).join("");
+
+      document.getElementById("hc-table").innerHTML = data.handcheck.map(h => `
+        <tr>
+          <td>${h.restaurant_id}</td><td>${h.restaurant_name}</td><td class="num">${h.valid_orders}</td>
+          <td class="num">${h.python_avg_delivery}</td><td class="num">${h.MANUAL_avg_delivery || "—"}</td>
+          <td class="num">${h.python_avg_rating}</td><td class="num">${h.MANUAL_avg_rating || "—"}</td>
+          <td><span class="badge ${h.MATCH_Y_N === "Y" ? "badge-ok" : "badge-warn"}">${h.MATCH_Y_N || "Pending"}</span></td>
+        </tr>`).join("");
+
+      document.getElementById("outlier-table").innerHTML = data.outliers.map(o => `
+        <tr>
+          <td>${o.order_id}</td><td>${o.restaurant_id}</td><td>${o.restaurant_name}</td><td>${o.order_date}</td>
+          <td class="num">${o.promised_min}</td><td class="num"><span class="badge badge-bad">${o.delivery_min}</span></td>
+          <td class="num">${o.rating}</td>
+        </tr>`).join("") || `<tr><td colspan="7" class="empty">No outliers in current filter</td></tr>`;
+    }
+
+    loadData();
+  </script>
+</body>
+</html>
